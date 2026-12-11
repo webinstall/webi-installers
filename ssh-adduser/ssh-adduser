@@ -14,9 +14,33 @@ main() {
     my_key_url="${2:-}"
     my_keys=""
 
+    # Run privileged commands directly if root, else via sudo or doas
+    cmd_sudo=""
     if test "root" != "$(id -u -n)"; then
-        echo "webi adduser: running user is already a non-root user"
-        exit 0
+        if command -v sudo > /dev/null; then
+            cmd_sudo="sudo"
+        elif command -v doas > /dev/null; then
+            cmd_sudo="doas"
+        else
+            echo "Error: ssh-adduser must run as root, or with sudo or doas available." >&2
+            exit 2
+        fi
+    fi
+
+    # Detect 'perl' (Debian/Ubuntu) vs 'busybox' (Alpine) adduser.
+    # adduser lives in /usr/sbin, which is not on a normal user's PATH,
+    # so fall back to the absolute path when probing.
+    my_adduser_bin=$(command -v adduser 2>/dev/null || printf '%s' "/usr/sbin/adduser")
+    my_adduser_flavor="busybox"
+    if "$my_adduser_bin" --help 2>&1 | grep -q -- --disabled-password; then
+        my_adduser_flavor="perl"
+    fi
+
+    # Detect the admin group: Debian/Ubuntu use 'sudo', Alpine uses 'wheel'
+    if grep -q '^sudo:' /etc/group; then
+        my_admin_group="sudo"
+    else
+        my_admin_group="wheel"
     fi
 
     if test -n "${my_key_url}"; then
@@ -36,33 +60,48 @@ main() {
         echo "    Run '$cmd_http_get https://webi.sh/ssh-pubkey | sh' on your local system, "
         echo "    then add that key to ~/.ssh/authorized_keys on this (the remote) system.  "
         echo ""
-        exit 1
+        exit 2
     fi
 
-    adduser --disabled-password --gecos '' "$my_new_user"
-    my_password=$(openssl rand -hex 16)
-    printf '%s\n%s' "${my_password}" "${my_password}" | passwd "${my_new_user}"
+    if test "perl" = "$my_adduser_flavor"; then
+        $cmd_sudo "$my_adduser_bin" --disabled-password --gecos '' "$my_new_user"
+    else
+        # BusyBox adduser has no long options: -D (no password).
+        # Its defaults match what we want: home /home/USER, shell /bin/sh.
+        $cmd_sudo "$my_adduser_bin" -D "$my_new_user"
+    fi
+    # 32 random hex chars, busybox-safe (no openssl required)
+    my_password=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
+    printf '%s\n%s' "${my_password}" "${my_password}" | $cmd_sudo passwd "$my_new_user"
 
     # make 'app' a sudo-er (admin)
-    adduser "$my_new_user" sudo
-    echo "$my_new_user ALL=(ALL:ALL) NOPASSWD: ALL" | tee "/etc/sudoers.d/$my_new_user"
+    $cmd_sudo "$my_adduser_bin" "$my_new_user" "$my_admin_group"
+    # only write sudoers if sudo is installed (minimal images ship without it)
+    if command -v sudo > /dev/null; then
+        $cmd_sudo mkdir -p /etc/sudoers.d
+        echo "$my_new_user ALL=(ALL:ALL) NOPASSWD: ALL" | $cmd_sudo tee "/etc/sudoers.d/$my_new_user"
+    fi
 
     # allow users who can already login as 'root' to login as 'app'
-    mkdir -p "/home/$my_new_user/.ssh/"
-    chmod 0700 "/home/$my_new_user/.ssh/"
-    echo "${my_keys}" >> "/home/$my_new_user/.ssh/authorized_keys"
-    chmod 0600 "/home/$my_new_user/.ssh/authorized_keys"
-    touch "/home/$my_new_user/.ssh/config"
-    chmod 0644 "/home/$my_new_user/.ssh/config"
-    chown -R "$my_new_user":"$my_new_user" "/home/$my_new_user/.ssh/"
+    $cmd_sudo mkdir -p "/home/$my_new_user/.ssh/"
+    $cmd_sudo chmod 0700 "/home/$my_new_user/.ssh/"
+    echo "${my_keys}" | $cmd_sudo tee -a "/home/$my_new_user/.ssh/authorized_keys" > /dev/null
+    $cmd_sudo chmod 0600 "/home/$my_new_user/.ssh/authorized_keys"
+    $cmd_sudo touch "/home/$my_new_user/.ssh/config"
+    $cmd_sudo chmod 0644 "/home/$my_new_user/.ssh/config"
+    $cmd_sudo chown -R "$my_new_user":"$my_new_user" "/home/$my_new_user/.ssh/"
 
-    chown -R "$my_new_user":"$my_new_user" "/home/$my_new_user/.ssh/"
+    $cmd_sudo chown -R "$my_new_user":"$my_new_user" "/home/$my_new_user/.ssh/"
 
     # ensure that 'app' has an SSH Keypair
     # sudo -i -u "$my_new_user" sh -c \
     #     "ssh-keygen -b 2048 -t rsa -f '/home/$my_new_user/.ssh/id_rsa' -q -N ''"
     WEBI_HOST=${WEBI_HOST:-"https://webinstall.dev"}
-    sudo -i -u "$my_new_user" sh -c "$cmd_http_get '$WEBI_HOST/ssh-pubkey' | sh > /dev/null"
+    if test "root" = "$(id -u -n)"; then
+        su "$my_new_user" -c "$cmd_http_get '$WEBI_HOST/ssh-pubkey' | sh > /dev/null"
+    else
+        $cmd_sudo -u "$my_new_user" sh -c "$cmd_http_get '$WEBI_HOST/ssh-pubkey' | sh > /dev/null"
+    fi
 
     if test -z "${SSH_ADDUSER_AUTO:-}"; then
         echo ""
