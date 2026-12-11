@@ -4,7 +4,7 @@ set -e
 set -u
 
 # Version of this script; fn_version adds the leading "v".
-my_version="1.6.0"
+my_version="1.6.1"
 
 fn_version() (
     printf 'ssh-pubkey v%s\n' "${my_version}"
@@ -121,13 +121,11 @@ main() {
         my_comment="$(id -u -n)"
     fi
 
-    echo >&2 ""
-    #shellcheck disable=SC2088
-    echo >&2 "~/Downloads/id_${my_keytype}.${my_comment}.pub":
-    echo >&2 ""
-    rm -f "$HOME/Downloads/id_${my_keytype}.${my_comment}.pub"
-    cp -RPp "$HOME/.ssh/id_${my_keytype}.pub" "$HOME/Downloads/id_${my_keytype}.${my_comment}.pub"
-    cat "$HOME/Downloads/id_${my_keytype}.${my_comment}.pub"
+    if test -d "$HOME/Downloads"; then
+        rm -f "$HOME/Downloads/id_${my_keytype}.${my_comment}.pub"
+        cp -RPp "$HOME/.ssh/id_${my_keytype}.pub" "$HOME/Downloads/id_${my_keytype}.${my_comment}.pub"
+    fi
+    cat "$HOME/.ssh/id_${my_keytype}.pub"
     echo >&2 ""
 }
 

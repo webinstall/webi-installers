@@ -4,7 +4,7 @@
 # https://github.com/PowerShell/openssh-portable/blob/latestw_all/contrib/win32/openssh/FixUserFilePermissions.ps1
 
 # Version of this script; fn_version adds the leading "v".
-$my_version = '1.6.0'
+$my_version = '1.6.1'
 
 function fn_version {
     Write-Output "ssh-pubkey v$my_version"
@@ -75,10 +75,9 @@ if (!(Test-Path -Path "$Env:USERPROFILE/.ssh/id_${my_keytype}.pub")) {
 }
 
 # TODO use the comment (if any) for the name of the file
-Write-Output ""
-Write-Output "~/Downloads/id_${my_keytype}.$Env:USERNAME.pub"
-Write-Output ""
-#rm -f "$Env:USERPROFILE/Downloads/id_${my_keytype}.$Env:USERNAME.pub"
-Copy-Item -Path "$Env:USERPROFILE/.ssh/id_${my_keytype}.pub" -Destination "$Env:USERPROFILE/Downloads/id_${my_keytype}.$Env:USERNAME.pub"
-& Get-Content "$Env:USERPROFILE/Downloads/id_${my_keytype}.$Env:USERNAME.pub"
+if (Test-Path -Path "$Env:USERPROFILE/Downloads") {
+    #rm -f "$Env:USERPROFILE/Downloads/id_${my_keytype}.$Env:USERNAME.pub"
+    Copy-Item -Path "$Env:USERPROFILE/.ssh/id_${my_keytype}.pub" -Destination "$Env:USERPROFILE/Downloads/id_${my_keytype}.$Env:USERNAME.pub"
+}
+& Get-Content "$Env:USERPROFILE/.ssh/id_${my_keytype}.pub"
 Write-Output ""
