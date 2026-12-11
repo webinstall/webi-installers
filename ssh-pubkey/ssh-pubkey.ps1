@@ -3,6 +3,42 @@
 # TODO: can we use some of this?
 # https://github.com/PowerShell/openssh-portable/blob/latestw_all/contrib/win32/openssh/FixUserFilePermissions.ps1
 
+# Version of this script; fn_version adds the leading "v".
+$my_version = '1.6.0'
+
+function fn_version {
+    Write-Output "ssh-pubkey v$my_version"
+    Write-Output 'Copyright (C) 2020+ AJ ONeal'
+    Write-Output 'Licensed under any of MIT, MPL-2.0, or CC0-1.0 at your option'
+}
+
+function fn_usage {
+    fn_version
+    Write-Output ''
+    Write-Output 'USAGE'
+    Write-Output '    ssh-pubkey [flags]'
+    Write-Output ''
+    Write-Output '    Print your SSH public key, creating a keypair if needed,'
+    Write-Output '    and copy it to your Downloads folder.'
+    Write-Output ''
+    Write-Output 'FLAGS'
+    Write-Output '    -V        Print version and exit'
+    Write-Output '    --help    Print this help and exit'
+}
+
+# Handle version/help before anything else; flags precede positional args.
+# --version, version, and help are hidden aliases (undocumented).
+if ($args.Count -gt 0) {
+    if ($args[0] -in '-V', '--version', 'version') {
+        fn_version
+        exit 0
+    }
+    if ($args[0] -in 'help', '--help') {
+        fn_usage
+        exit 0
+    }
+}
+
 if (!(Test-Path -Path "$Env:USERPROFILE/.ssh")) {
     New-Item -Path "$Env:USERPROFILE/.ssh" -ItemType Directory -Force | Out-Null
     #& icacls "$Env:USERPROFILE/.ssh" /inheritance:r
