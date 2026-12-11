@@ -14,16 +14,16 @@ main() {
     my_key_url="${2:-}"
     my_keys=""
 
-    if [ "root" != "$(id -u -n)" ]; then
+    if test "root" != "$(id -u -n)"; then
         echo "webi adduser: running user is already a non-root user"
         exit 0
     fi
 
-    if [ -n "${my_key_url}" ]; then
+    if test -n "${my_key_url}"; then
         my_keys="$(
             $cmd_http_get "${my_key_url}"
         )"
-    elif [ -e ~/.ssh/authorized_keys ] && grep -q -v '#' ~/.ssh/authorized_keys; then
+    elif test -e ~/.ssh/authorized_keys && grep -q -v '#' ~/.ssh/authorized_keys; then
         my_keys="$(
             cat "${HOME}/.ssh/authorized_keys"
         )"
