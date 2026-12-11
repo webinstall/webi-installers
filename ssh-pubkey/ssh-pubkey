@@ -46,11 +46,11 @@ main() {
             echo >&2 ""
             ssh-keygen -y -f ~/.ssh/id_ed25519 > ~/.ssh/id_ed25519.pub
         fi
-    elif test -f ~/.ssh/id_ecda; then
+    elif test -f ~/.ssh/id_ecdsa; then
         my_keytype='ecdsa'
         if ! test -f ~/.ssh/id_ecdsa.pub; then
             echo >&2 ""
-            ssh-keygen -y -f ~/.ssh/id_ecda > ~/.ssh/id_ecda.pub
+            ssh-keygen -y -f ~/.ssh/id_ecdsa > ~/.ssh/id_ecdsa.pub
         fi
     fi
 
