@@ -20,13 +20,13 @@ main() {
     fi
 
     if test -n "${my_key_url}"; then
-        my_keys="$(
+        my_keys=$(
             $cmd_http_get "${my_key_url}"
-        )"
+        )
     elif test -e ~/.ssh/authorized_keys && grep -q -v '#' ~/.ssh/authorized_keys; then
-        my_keys="$(
+        my_keys=$(
             cat "${HOME}/.ssh/authorized_keys"
-        )"
+        )
     else
         echo ""
         echo "Error:"
