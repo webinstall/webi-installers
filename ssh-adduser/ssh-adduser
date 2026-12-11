@@ -1,8 +1,50 @@
 #!/bin/sh
+# SPDX-License-Identifier: MIT OR MPL-2.0 OR CC0-1.0
 set -e
 set -u
 
+# Version of this script; fn_version adds the leading "v".
+my_version="1.5.1"
+
+fn_version() (
+    printf 'ssh-adduser v%s\n' "${my_version}"
+    printf 'Copyright (C) 2020+ AJ ONeal\n'
+    printf 'Licensed under any of MIT, MPL-2.0, or CC0-1.0 at your option\n'
+)
+
+fn_usage() (
+    fn_version
+    printf '\n'
+    printf 'USAGE\n'
+    printf '    ssh-adduser [flags] [username] [authorized-keys-url]\n'
+    printf '\n'
+    printf '    Creates a new user with an SSH keypair and admin privileges.\n'
+    printf '    Works on Debian/Ubuntu and Alpine.\n'
+    printf '\n'
+    printf 'FLAGS\n'
+    printf '    -V        Print version and exit\n'
+    printf '    --help    Print this help and exit\n'
+    printf '\n'
+    printf 'ARGS\n'
+    printf '    username               New user to create (default: app)\n'
+    printf '    authorized-keys-url    URL of an authorized_keys file to copy\n'
+    printf '                           (default: the invoking user ~/.ssh/authorized_keys)\n'
+)
+
 main() {
+    # Handle version/help before anything else; flags precede positional args.
+    # --version, version, and help are hidden aliases (undocumented).
+    case "$1" in
+        -V | --version | version)
+            fn_version
+            exit 0
+            ;;
+        help | --help)
+            fn_usage
+            exit 0
+            ;;
+    esac
+
     cmd_http_get="curl -fsS -#"
     if ! command -v curl > /dev/null; then
         cmd_http_get="wget -O -"
