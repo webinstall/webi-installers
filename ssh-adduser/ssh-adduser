@@ -72,7 +72,7 @@ main() {
     # Detect 'perl' (Debian/Ubuntu) vs 'busybox' (Alpine) adduser.
     # adduser lives in /usr/sbin, which is not on a normal user's PATH,
     # so fall back to the absolute path when probing.
-    my_adduser_bin=$(command -v adduser 2>/dev/null || printf '%s' "/usr/sbin/adduser")
+    my_adduser_bin=$(command -v adduser 2> /dev/null || printf '%s' "/usr/sbin/adduser")
     my_adduser_flavor="busybox"
     if "$my_adduser_bin" --help 2>&1 | grep -q -- --disabled-password; then
         my_adduser_flavor="perl"
@@ -105,19 +105,37 @@ main() {
         exit 2
     fi
 
-    if test "perl" = "$my_adduser_flavor"; then
-        $cmd_sudo "$my_adduser_bin" --disabled-password --gecos '' "$my_new_user"
+    my_uid=$($cmd_sudo id -u "$my_new_user" 2> /dev/null || true)
+    if test -n "$my_uid"; then
+        echo >&2 "User '${my_new_user}' already exists; configuring it."
     else
-        # BusyBox adduser has no long options: -D (no password).
-        # Its defaults match what we want: home /home/USER, shell /bin/sh.
-        $cmd_sudo "$my_adduser_bin" -D "$my_new_user"
+        if test "perl" = "$my_adduser_flavor"; then
+            $cmd_sudo "$my_adduser_bin" --disabled-password --gecos '' "$my_new_user"
+        else
+            # BusyBox adduser has no long options: -D (no password).
+            # Its defaults match what we want: home /home/USER, shell /bin/sh.
+            $cmd_sudo "$my_adduser_bin" -D "$my_new_user"
+        fi
     fi
-    # 32 random hex chars, busybox-safe (no openssl required)
-    my_password=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
-    printf '%s\n%s' "${my_password}" "${my_password}" | $cmd_sudo passwd "$my_new_user"
+
+    # PAM rejects locked accounts even for key-based logins.
+    my_shadow_pass=$(
+        $cmd_sudo grep "^${my_new_user}:" /etc/shadow |
+            cut -d: -f2 ||
+            true
+    )
+    case "${my_shadow_pass}" in
+        '' | '!'* | '*'*)
+            # 32 random hex chars, busybox-safe (no openssl required)
+            my_password=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
+            printf '%s\n%s' "${my_password}" "${my_password}" | $cmd_sudo passwd "$my_new_user"
+            ;;
+    esac
 
     # make 'app' a sudo-er (admin)
-    $cmd_sudo "$my_adduser_bin" "$my_new_user" "$my_admin_group"
+    if ! $cmd_sudo id -nG "$my_new_user" | tr ' ' '\n' | grep -qx "$my_admin_group"; then
+        $cmd_sudo "$my_adduser_bin" "$my_new_user" "$my_admin_group"
+    fi
     # only write sudoers if sudo is installed (minimal images ship without it)
     if command -v sudo > /dev/null; then
         $cmd_sudo mkdir -p /etc/sudoers.d
