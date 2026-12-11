@@ -8,8 +8,8 @@ fn_fix_rsa() { (
     echo '    (some modern services will reject your key)'
     echo ''
     echo 'AUTOMATIC FIX'
-    echo '    Generating an efficient, modern ed25519 key'
-    echo '    ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -q -N ""'
+    echo '    Generating an efficient, modern ecdsa P-384 key'
+    echo '    ssh-keygen -t ecdsa -b 384 -f ~/.ssh/id_ecdsa -q -N ""'
     echo ''
     my_ts="$(date -u "+%F_%H.%M.%S")"
     echo 'MANUAL FIX (optional)'
@@ -17,7 +17,7 @@ fn_fix_rsa() { (
     echo '    ssh-keygen -t rsa -b 4096 -f ~/.ssh/id_rsa -q -N ""'
     # shellcheck disable=SC2016
     echo "    echo 'Host *
-        IdentityFile ~/.ssh/id_ed25519
+        IdentityFile ~/.ssh/id_ecdsa
         IdentityFile ~/.ssh/id_rsa
         IdentityFile ~/.ssh/id_rsa.${my_ts}.bak' >> ~/.ssh/config"
 ); }
@@ -40,17 +40,17 @@ main() {
     fi
 
     my_keytype=''
-    if test -f ~/.ssh/id_ed25519; then
-        my_keytype='ed25519'
-        if ! test -f ~/.ssh/id_ed25519.pub; then
-            echo >&2 ""
-            ssh-keygen -y -f ~/.ssh/id_ed25519 > ~/.ssh/id_ed25519.pub
-        fi
-    elif test -f ~/.ssh/id_ecdsa; then
+    if test -f ~/.ssh/id_ecdsa; then
         my_keytype='ecdsa'
         if ! test -f ~/.ssh/id_ecdsa.pub; then
             echo >&2 ""
             ssh-keygen -y -f ~/.ssh/id_ecdsa > ~/.ssh/id_ecdsa.pub
+        fi
+    elif test -f ~/.ssh/id_ed25519; then
+        my_keytype='ed25519'
+        if ! test -f ~/.ssh/id_ed25519.pub; then
+            echo >&2 ""
+            ssh-keygen -y -f ~/.ssh/id_ed25519 > ~/.ssh/id_ed25519.pub
         fi
     fi
 
@@ -69,9 +69,9 @@ main() {
     if test -z "${my_keytype}"; then
         echo >&2 ""
 
-        my_keytype='ed25519'
-        ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -q -N ""
-        ssh-keygen -y -f ~/.ssh/id_ed25519 > ~/.ssh/id_ed25519.pub
+        my_keytype='ecdsa'
+        ssh-keygen -t ecdsa -b 384 -f ~/.ssh/id_ecdsa -q -N ""
+        ssh-keygen -y -f ~/.ssh/id_ecdsa > ~/.ssh/id_ecdsa.pub
 
         # my_keytype='rsa'
         # echo >&2 "Generating public/private rsa key pair."
