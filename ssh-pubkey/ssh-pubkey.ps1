@@ -22,21 +22,27 @@ if (!(Test-Path -Path "$Env:USERPROFILE/.ssh/config")) {
 #    #& icacls "$Env:USERPROFILE/.ssh/authorized_keys" /grant:r "$Env:USERNAME":"(F)"
 #}
 
-if (!(Test-Path -Path "$Env:USERPROFILE/.ssh/id_ed25519")) {
-    & ssh-keygen -t ed25519 -f "$Env:USERPROFILE/.ssh/id_ed25519" -q -N """"
+# Primary key type: ecdsa P-384; fall back to an existing ed25519 key.
+$my_keytype = 'ecdsa'
+if ((!(Test-Path -Path "$Env:USERPROFILE/.ssh/id_ecdsa")) -and (Test-Path -Path "$Env:USERPROFILE/.ssh/id_ed25519")) {
+    $my_keytype = 'ed25519'
+}
+
+if (($my_keytype -eq 'ecdsa') -and (!(Test-Path -Path "$Env:USERPROFILE/.ssh/id_ecdsa"))) {
+    & ssh-keygen -t ecdsa -b 384 -f "$Env:USERPROFILE/.ssh/id_ecdsa" -q -N """"
     Write-Output ""
 }
 
-if (!(Test-Path -Path "$Env:USERPROFILE/.ssh/id_ed25519.pub")) {
-    & ssh-keygen -y -f "$Env:USERPROFILE/.ssh/id_ed25519" > "$Env:USERPROFILE/.ssh/id_ed25519.pub"
+if (!(Test-Path -Path "$Env:USERPROFILE/.ssh/id_${my_keytype}.pub")) {
+    & ssh-keygen -y -f "$Env:USERPROFILE/.ssh/id_${my_keytype}" > "$Env:USERPROFILE/.ssh/id_${my_keytype}.pub"
     Write-Output ""
 }
 
 # TODO use the comment (if any) for the name of the file
 Write-Output ""
-Write-Output "~/Downloads/id_ed25519.$Env:USERNAME.pub"
+Write-Output "~/Downloads/id_${my_keytype}.$Env:USERNAME.pub"
 Write-Output ""
-#rm -f "$Env:USERPROFILE/Downloads/id_ed25519.$Env:USERNAME.pub"
-Copy-Item -Path "$Env:USERPROFILE/.ssh/id_ed25519.pub" -Destination "$Env:USERPROFILE/Downloads/id_ed25519.$Env:USERNAME.pub"
-& Get-Content "$Env:USERPROFILE/Downloads/id_ed25519.$Env:USERNAME.pub"
+#rm -f "$Env:USERPROFILE/Downloads/id_${my_keytype}.$Env:USERNAME.pub"
+Copy-Item -Path "$Env:USERPROFILE/.ssh/id_${my_keytype}.pub" -Destination "$Env:USERPROFILE/Downloads/id_${my_keytype}.$Env:USERNAME.pub"
+& Get-Content "$Env:USERPROFILE/Downloads/id_${my_keytype}.$Env:USERNAME.pub"
 Write-Output ""
