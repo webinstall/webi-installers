@@ -34,9 +34,9 @@ if (!(Test-Path -Path "$Env:USERPROFILE/.ssh/id_ed25519.pub")) {
 
 # TODO use the comment (if any) for the name of the file
 Write-Output ""
-Write-Output "~/Downloads/id_ed25519.$Env:USERNAME.pub":
+Write-Output "~/Downloads/id_ed25519.$Env:USERNAME.pub"
 Write-Output ""
-#rm -f "$Env:USERPROFILE/Downloads/id_ed25519.$Env:USERNAME.pub":
+#rm -f "$Env:USERPROFILE/Downloads/id_ed25519.$Env:USERNAME.pub"
 Copy-Item -Path "$Env:USERPROFILE/.ssh/id_ed25519.pub" -Destination "$Env:USERPROFILE/Downloads/id_ed25519.$Env:USERNAME.pub"
 & Get-Content "$Env:USERPROFILE/Downloads/id_ed25519.$Env:USERNAME.pub"
 Write-Output ""
