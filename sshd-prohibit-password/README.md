@@ -22,14 +22,20 @@ install:
 > Modern SSH deployments are key-only and don't allow root login. However,
 > there's a lot of legacy systems out there.
 
-`sshd-prohibit-password` will inspect `/etc/ssh/sshd_config` and
+`sshd-prohibit-password` inspects `/etc/ssh/sshd_config` (or `-f FILE`)
+and
 
 1. Enforce that `PasswordAuthentication` is `no`
 2. Enforce that `PermitRootLogin` is `no` or `prohibit-password` \
    (or `without-password`, for older systems)
 3. (macOS only) Enforce that `UsePAM` is `no`
 
-This **will run automatically** and **uses `sudo`** to make changes.
+```sh
+sshd-prohibit-password -f /etc/ssh/sshd_config
+```
+
+This **will run automatically** and uses `sudo` only when the config is
+not writable by you.
 
 ### What's checked and changed?
 
