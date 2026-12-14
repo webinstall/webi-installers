@@ -34,8 +34,8 @@ and
 sshd-prohibit-password -f /etc/ssh/sshd_config
 ```
 
-This **will run automatically** and uses `sudo` (or `doas`, when sudo is
-absent) only when the config is not writable by you.
+This **will run automatically** and uses `sudo` (or `doas`) only when the
+config is not writable by you.
 
 ### What's checked and changed?
 
