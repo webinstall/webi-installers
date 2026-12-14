@@ -4,7 +4,7 @@ set -e
 set -u
 
 # Version of this script; fn_version adds the leading "v".
-my_version="1.5.1"
+my_version="1.5.2"
 
 fn_version() (
     printf 'ssh-adduser v%s\n' "${my_version}"
@@ -122,6 +122,16 @@ main() {
     if command -v sudo > /dev/null; then
         $cmd_sudo mkdir -p /etc/sudoers.d
         echo "$my_new_user ALL=(ALL:ALL) NOPASSWD: ALL" | $cmd_sudo tee "/etc/sudoers.d/$my_new_user"
+    fi
+
+    if test -d /etc/doas.d; then
+        printf 'permit nopass %s\n' "$my_new_user" | $cmd_sudo tee "/etc/doas.d/$my_new_user.conf" > /dev/null
+        $cmd_sudo chmod 0440 "/etc/doas.d/$my_new_user.conf"
+        $cmd_sudo chown root:root "/etc/doas.d/$my_new_user.conf"
+    elif test -f /etc/doas.conf && ! $cmd_sudo grep -qE "^\s*permit.*\s(${my_new_user}|:${my_admin_group})(\s|$)" /etc/doas.conf; then
+        printf 'permit nopass %s\n' "$my_new_user" | $cmd_sudo tee -a /etc/doas.conf > /dev/null
+        $cmd_sudo chmod 0440 /etc/doas.conf
+        $cmd_sudo chown root:root /etc/doas.conf
     fi
 
     # allow users who can already login as 'root' to login as 'app'
